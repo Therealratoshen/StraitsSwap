@@ -184,9 +184,7 @@ const SwapCard = ({ compact = false }) => {
     setToAsset(f);
   };
 
-  const onSwap = async () => {
-    if (!wallet) { openModal(); return; }
-    if (!riskAcknowledged) { setRiskOpen(true); return; }
+  const performSwap = useCallback(async () => {
     if (!quote) return;
     setSwapping(true);
     try {
@@ -200,6 +198,12 @@ const SwapCard = ({ compact = false }) => {
     } finally {
       setSwapping(false);
     }
+  }, [quote, wallet]);
+
+  const onSwap = async () => {
+    if (!wallet) { openModal(); return; }
+    if (!riskAcknowledged) { setRiskOpen(true); return; }
+    await performSwap();
   };
 
   const setSlip = (bps) => { setSlippageBps(bps); setCustomSlip(""); };
@@ -371,7 +375,7 @@ const SwapCard = ({ compact = false }) => {
         {receipt && <Receipt tx={receipt} onClose={() => setReceipt(null)} />}
       </div>
 
-      <RiskModal open={riskOpen} onClose={() => setRiskOpen(false)} />
+      <RiskModal open={riskOpen} onClose={() => setRiskOpen(false)} onAccept={performSwap} />
     </div>
   );
 };

@@ -1,5 +1,5 @@
 import React from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { AlertTriangle, ShieldAlert, Coins, Layers } from "lucide-react";
 import { useWallet } from "@/context/WalletContext";
 import { WALLET } from "@/constants/testIds";
@@ -11,8 +11,14 @@ const items = [
   { icon: ShieldAlert, title: "Counterparty risk", body: "Liquidity is supplied by independent third-party market makers, not by StraitsSwap." },
 ];
 
-const RiskModal = ({ open, onClose }) => {
+const RiskModal = ({ open, onClose, onAccept }) => {
   const { acknowledgeRisk } = useWallet();
+
+  const accept = () => {
+    acknowledgeRisk();
+    onClose();
+    if (onAccept) setTimeout(() => onAccept(), 50);
+  };
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
@@ -22,9 +28,9 @@ const RiskModal = ({ open, onClose }) => {
             <AlertTriangle className="w-5 h-5 text-coral" />
           </div>
           <DialogTitle className="text-[20px] font-semibold tracking-tight text-navy">Before your first swap</DialogTitle>
-          <p className="text-[13px] text-navy/65 mt-1">
+          <DialogDescription className="text-[13px] text-navy/65 mt-1">
             Please review these risk disclosures. You only see this once per session.
-          </p>
+          </DialogDescription>
         </DialogHeader>
         <div className="px-6 pb-4 space-y-3">
           {items.map((it) => (
@@ -47,7 +53,7 @@ const RiskModal = ({ open, onClose }) => {
           </button>
           <button
             data-testid={WALLET.riskAccept}
-            onClick={() => { acknowledgeRisk(); onClose(); }}
+            onClick={accept}
             className="btn-secondary"
           >
             I understand the risks

@@ -77,7 +77,7 @@ const Home = () => {
   return (
     <div>
       {/* HERO */}
-      <section data-testid={HERO.section} className="relative overflow-hidden">
+      <section data-testid={HERO.section} className="relative overflow-hidden bg-navy">
         <video
           data-testid={HERO.video}
           src={VIDEO_URL}
@@ -85,9 +85,11 @@ const Home = () => {
           muted
           loop
           playsInline
-          className="absolute inset-0 w-full h-full object-cover"
+          preload="auto"
+          className="absolute inset-0 w-full h-full object-cover opacity-90"
         />
         <div className="absolute inset-0 hero-shroud" />
+        <div className="absolute inset-0 dot-grid opacity-[0.15] mix-blend-overlay" />
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-24 lg:pt-24 lg:pb-32 grid lg:grid-cols-2 gap-12 items-center">
           <div className="text-white">

@@ -1,0 +1,26 @@
+{
+  "summary": "Retest of two fixes from iteration_1. Backend: pytest 18/18 pass (slow expired-quote test deselected; previously passed in iter1). /api/pools/XIDR-USDC/chart?range=7d returns 200 with exactly 168 hourly series points (confirmed via curl + pytest). Frontend: single-click swap flow verified end-to-end — Connect Wallet → Phantom (demo address) → enter 1,000,000 XIDR → quote appears → click 'Swap now' → risk modal opens → click 'I understand the risks' → swap receipt overlay appears AUTOMATICALLY (no second click). Receipt shows tx_hash and 'View on Solscan' link. Zero console errors and zero 'Missing Description' Radix DialogContent warnings across Home, Pools, Pool detail, History, Status, Risk, Docs, plus WalletModal + RiskModal opened. hero-video element present in DOM.",
+  "backend_issues": { "critical": [], "minor": [] },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_straitsswap.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Iteration_1 review comments still stand for future hardening (SwapCard.jsx ~380 lines mixes concerns; _QUOTES in-memory dict; ISO-string timestamp comparison in /api/stats; duplicated string→datetime casting in list endpoints). None block Phase 1 acceptance.",
+    "Minor: RiskModal.accept() schedules onAccept via setTimeout(50) which works but is implicit ordering — preferable would be calling onAccept directly after onClose() since onClose merely sets riskOpen=false. Not a functional bug; current implementation is observably correct in headless Playwright."
+  ],
+  "updated_files": [],
+  "success_rate": { "backend": "100% (18/18 executed; expired-quote case deselected for runtime, passed in iter1)", "frontend": "100% — single-click swap flow + 7-page smoke check all green" },
+  "test_credentials": "None required (wallet uses demo address fallback in headless env).",
+  "seed_data_creation": "Backend auto-seeds 4 pools + ~28 demo transactions + 2 incidents on startup. No new seeds needed for this retest.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Both iter_1 bugs are resolved. Backend pytest: pytest /app/backend/tests/test_straitsswap.py -v (skip -k 'not expired_quote' for fast runs). For UI: hero-video is autoplay-disabled in headless — assert DOM presence only. WalletContext stores wallet in localStorage so a fresh browser context is needed each session; otherwise CTA may say 'Swap now' immediately (which is still fine).",
+  "rca_of_the_issue": "n/a — confirming previous fixes hold. (Iter1 RCA: range param shadowed builtins.range in chart endpoint; SwapCard.onSwap did not chain into performSwap after risk acceptance. Both now fixed in server.py and SwapCard.jsx + RiskModal.jsx onAccept callback.)"
+}
