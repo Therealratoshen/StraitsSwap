@@ -620,7 +620,12 @@ async def subscribe(channel: str, target: str, events: List[str] = Query(default
 
 @app.on_event("startup")
 async def on_startup():
-    await seed_if_empty()
+    try:
+        await seed_if_empty()
+    except Exception as exc:  # noqa: BLE001
+        # Never let seeding crash the container — log and continue. The app
+        # must come up so health checks pass; data can be seeded lazily.
+        log.exception("seed_if_empty failed at startup: %s", exc)
 
 
 @app.on_event("shutdown")
