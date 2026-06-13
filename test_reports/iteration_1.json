@@ -1,0 +1,44 @@
+{
+  "summary": "First-pass full-stack testing of StraitsSwap. Wrote pytest suite with 19 backend tests covering health, stats, pools, chart, quote, swap, transactions, LP lifecycle, and status. All 19 pass after fixing one server bug (`range` builtin shadowed by query param in /api/pools/{id}/chart causing 500). Frontend e2e tested through Playwright: Home (hero video/CTAs/stats), Swap (quote fetch, fee accordion, slippage presets, wallet modal with 4 providers, demo address connect, risk modal, swap receipt with tx_hash + Solscan link), Pools list + Detail (chart + deposit tab), History (29 rows + filters + CSV button), Status (overall + 7 components + 2 incidents), Risk and Docs pages. All testIds resolved.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "/api/pools/{id}/chart", "issue": "FIXED — query parameter named `range` shadowed the Python builtin range() inside the handler causing 500 on every call. Renamed local variable and used builtins.range. Reproduced via curl and confirmed fix."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "SwapCard / RiskModal", "issue": "Risk acknowledgement modal does not auto-continue the swap after Accept. PRD spec says 'accepting then executes the swap and shows the receipt overlay', but in code (SwapCard.onSwap → setRiskOpen(true); return) the user must click Swap now a second time. After the second click the receipt appears correctly.", "selector": "[data-testid='risk-ack-accept']", "priority": "MEDIUM"},
+      {"component": "Radix Dialog (wallet/risk/asset modal)", "issue": "Console warnings: 'Missing Description or aria-describedby={undefined} for DialogContent' — add DialogDescription or aria-describedby for accessibility.", "selector": "Dialog wrappers", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_straitsswap.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "Update SwapCard.onSwap so that after risk acceptance the swap continues automatically (e.g. pass an onAccept callback to RiskModal that calls onSwap again, or store a pendingSwap flag). Matches PRD UX spec.",
+    "Add DialogDescription / aria-describedby to WalletModal, RiskModal and asset picker dialogs to silence Radix a11y warnings."
+  ],
+  "critical_code_review_comments": [
+    "server.py pool_chart used `range` both as query param name and Python builtin (now patched). Avoid naming params after builtins; prefer `range_` with alias='range' or rename to `interval`.",
+    "_QUOTES is an in-memory dict — quote/swap will break across multiple backend workers or restarts. For Phase 1 this is acceptable but should be moved to Mongo with TTL index before production.",
+    "/api/stats uses ISO-string comparison on timestamps (timestamps stored as strings). Works because ISO 8601 with timezone sorts lexicographically, but introduces fragility — consider storing timestamps as native datetime/Date.",
+    "list_pools / list_transactions / list_positions cast strings back to datetime after fetch — duplicated logic. Extract a helper.",
+    "SwapCard.jsx is ~380 lines and mixes presentation + business logic (quote fetch, countdown, swap submit, risk gate). Consider splitting into useQuote hook + view component.",
+    "Risk acknowledgement is per-session via context but is checked then NOT chained to swap execution → confusing UX (see frontend ui_bug)."
+  ],
+  "updated_files": [
+    "/app/backend/server.py (fixed /api/pools/{id}/chart range shadowing)",
+    "/app/backend/tests/test_straitsswap.py (new pytest suite, 19 cases)"
+  ],
+  "success_rate": {"backend": "100% (19/19)", "frontend": "~95% (all pages load; receipt requires second click on Swap)"},
+  "test_credentials": "None required (wallet uses demo address fallback in headless env).",
+  "seed_data_creation": "Backend seeds 4 pools, ~28 demo transactions and 2 incidents automatically on startup via seed_if_empty(). Tests also create a TEST_ prefixed LP position (lifecycle test cleans it up).",
+  "retest_needed": true,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Backend pytest at /app/backend/tests/test_straitsswap.py — run with: pytest /app/backend/tests/test_straitsswap.py -v. Frontend swap flow requires double-click: first click → risk modal, accept → second click → receipt. After main agent patches RiskModal to chain into onSwap, retest single-click flow. Wallet uses demo address (no real Phantom in headless). MP4 hero video element exists; do not assert visual playback.",
+  "rca_of_the_issue": "Bug: /api/pools/{id}/chart returned 500. Root cause: FastAPI query parameter declared as `range: str = Query('7d')` shadowed Python builtin range() in the same scope, so `for i in range(points, 0, -1)` tried to call a string. Reproduction: curl $REACT_APP_BACKEND_URL/api/pools/XIDR-USDC/chart?range=7d → 500 + TypeError 'str object is not callable'. Mitigation: renamed the value to range_key locally and used builtins.range for iteration; endpoint now returns 168 hourly points for 7d as expected."
+}
